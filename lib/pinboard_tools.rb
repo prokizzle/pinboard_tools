@@ -6,6 +6,8 @@ require_relative "pinboard_tools/config"
 require_relative "pinboard_tools/tag_rules"
 require_relative "pinboard_tools/pinboard/post"
 require_relative "pinboard_tools/pinboard/client"
+require_relative "pinboard_tools/metadata/page"
+require_relative "pinboard_tools/metadata/parser"
 
 module PinboardTools
 end
