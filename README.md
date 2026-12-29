@@ -66,7 +66,13 @@ Without `TAG`, every bookmark is checked. For each bookmark, pinboard_tools:
 - keeps the date, the private/public flag and the unread flag unchanged.
 
 The default suggester only picks tags you already use that appear in the page title,
-description, keywords or URL. It never invents tags.
+description, keywords or URL. It never invents tags, and never suggests `unread` or `toread`.
+
+Pages are fetched only from public addresses. A bookmark whose host, or any redirect along
+the way, resolves to a loopback, private, link-local or unique-local address (for example
+`127.0.0.1`, `10.0.0.0/8`, `169.254.169.254` or `fc00::/7`) is skipped, so a bookmarked page
+cannot make pinboard_tools read an internal service. Pages too deeply nested or with too many
+attributes for the HTML parser give no metadata instead of stopping the run.
 
 Pinboard allows one API call every 3 seconds, so a large account takes a while. Press Ctrl-C to
 stop; the summary is still printed and changes already saved stay saved.

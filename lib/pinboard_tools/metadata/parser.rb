@@ -15,6 +15,10 @@ module PinboardTools
         return Page.empty if html.nil? || html.empty?
 
         doc = load_document(html, encoding)
+        doc ? page_from(doc) : Page.empty
+      end
+
+      def page_from(doc)
         Page.new(
           title: truncate(first_present(meta(doc, "og:title"), meta(doc, "twitter:title"), title_text(doc)),
                           TITLE_MAX),
@@ -24,10 +28,16 @@ module PinboardTools
         )
       end
 
+      # Returns nil when the page breaks the HTML5 parser's limits (tree depth,
+      # attributes per element), which a binary re-parse would hit again.
       def load_document(html, encoding)
         Nokogiri::HTML5(html, encoding: encoding)
       rescue ArgumentError, EncodingError
-        Nokogiri::HTML5(html.dup.force_encoding(Encoding::BINARY))
+        begin
+          Nokogiri::HTML5(html.dup.force_encoding(Encoding::BINARY))
+        rescue ArgumentError, EncodingError
+          nil
+        end
       end
 
       def meta(doc, name)

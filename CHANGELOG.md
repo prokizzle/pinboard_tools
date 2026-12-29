@@ -24,6 +24,19 @@ All notable changes to this project are documented here. The format follows
 - Safari's bookmarks are read with a real plist parser.
 - Command line built with Thor. Requires Ruby 3.3 or newer.
 
+### Security
+
+- Page fetches refuse hosts that resolve to loopback, private, link-local, unique-local,
+  carrier-grade NAT, multicast or unspecified addresses, on the first request and on every
+  redirect. Each connection is pinned to the checked address, so DNS rebinding cannot get
+  around the check. Refused bookmarks are reported as skipped.
+
+### Fixed
+
+- A page past the HTML5 parser's depth or attribute limits no longer stops `tag` or `safari`;
+  it yields no metadata.
+- The keyword suggester never suggests the reserved tags `unread` and `toread`.
+
 ### Removed
 
 - Embedly support and the Embedly API key.

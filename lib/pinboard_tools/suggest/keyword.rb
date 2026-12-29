@@ -5,7 +5,8 @@ require "uri"
 module PinboardTools
   module Suggest
     # Suggests tags already in the user's vocabulary that appear in the page
-    # title, description, keywords or the URL. Never invents new tags.
+    # title, description, keywords or the URL. Never invents new tags and
+    # never suggests Pinboard's reserved tags.
     class Keyword
       LIMIT = 5
       TOKEN = /[[:alnum:]][[:alnum:]+#.]*/
@@ -15,6 +16,7 @@ module PinboardTools
       ].to_set.freeze
 
       def suggest(post:, page:, vocabulary:)
+        vocabulary = vocabulary.reject { |tag, _| TagRules::RESERVED.include?(tag.to_s.downcase) }
         return [] if vocabulary.empty?
 
         scores = score(tokens(text_for(post, page)), vocabulary)

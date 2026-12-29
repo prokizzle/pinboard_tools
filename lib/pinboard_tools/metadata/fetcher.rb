@@ -7,7 +7,7 @@ require "zlib"
 
 module PinboardTools
   module Metadata
-    # status is one of :ok, :dead, :not_html, :error, :unsupported.
+    # status is one of :ok, :dead, :not_html, :error, :unsupported, :refused.
     FetchResult = Data.define(:status, :page, :detail) do
       def self.of(status, detail = nil, page: nil)
         new(status: status, page: page, detail: detail)
@@ -15,6 +15,9 @@ module PinboardTools
     end
 
     # Fetches a page with bounded time, redirects and body size, then parses it.
+    # Every hop's host is resolved and checked by AddressGuard, and the
+    # connection is pinned to the checked address so DNS rebinding cannot
+    # swap in an internal one.
     class Fetcher
       USER_AGENT = "pinboard_tools/1.0 (+https://github.com/prokizzle/pinboard_tools)"
       ACCEPT = "text/html,application/xhtml+xml"
@@ -23,7 +26,11 @@ module PinboardTools
       ERRORS = [SocketError, OpenSSL::SSL::SSLError, SystemCallError, IOError, EOFError,
                 Net::HTTPBadResponse, Net::ProtocolError, URI::Error, Zlib::Error].freeze
 
-      def initialize(open_timeout: 5, read_timeout: 10, max_redirects: 5, max_bytes: 1_048_576)
+      # Raised internally when a hop's host resolves to a non-public address.
+      class Refused < StandardError; end
+
+      def initialize(open_timeout: 5, read_timeout: 10, max_redirects: 5, max_bytes: 1_048_576, resolver: nil)
+        @resolver = resolver || ->(host) { AddressGuard.resolve(host, timeout: open_timeout) }
         @open_timeout = open_timeout
         @read_timeout = read_timeout
         @max_redirects = max_redirects
@@ -35,6 +42,8 @@ module PinboardTools
         return FetchResult.of(:unsupported, "unsupported scheme") unless uri
 
         follow(uri)
+      rescue Refused => e
+        FetchResult.of(:refused, e.message)
       rescue Net::OpenTimeout, Net::ReadTimeout => e
         FetchResult.of(:error, "timeout (#{e.class})")
       rescue *ERRORS => e
@@ -56,10 +65,30 @@ module PinboardTools
 
       # Returns a FetchResult, or a URI string to follow for a redirect.
       def fetch_once(uri)
-        Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
-                                            open_timeout: @open_timeout, read_timeout: @read_timeout) do |http|
+        connection(uri, checked_address(uri.hostname)).start do |http|
           http.request(build_request(uri)) { |response| return handle(uri, response) }
         end
+      end
+
+      # Returns the address to connect to. Refuses the host if any of its
+      # addresses is not public.
+      def checked_address(host)
+        addresses = Array(@resolver.call(host))
+        raise SocketError, "no address for host" if addresses.empty?
+
+        bad = addresses.find { |ip| !AddressGuard.public?(ip) }
+        raise Refused, "refused non-public address #{bad}" if bad
+
+        addresses.first
+      end
+
+      def connection(uri, ip)
+        http = Net::HTTP.new(uri.hostname, uri.port)
+        http.ipaddr = ip
+        http.use_ssl = uri.scheme == "https"
+        http.open_timeout = @open_timeout
+        http.read_timeout = @read_timeout
+        http
       end
 
       def build_request(uri)

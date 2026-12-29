@@ -66,4 +66,16 @@ class MetadataParserTest < Minitest::Test
 
     assert_equal "Real", Parser.parse(html).title
   end
+
+  def test_too_deep_document_returns_empty_page
+    html = "<title>Deep</title>#{'<div>' * 1000}"
+
+    assert_equal Page.empty, Parser.parse(html)
+  end
+
+  def test_too_many_attributes_returns_empty_page
+    attributes = (1..500).map { |i| "data-a#{i}=\"x\"" }.join(" ")
+
+    assert_equal Page.empty, Parser.parse("<title>Wide</title><p #{attributes}>hi</p>")
+  end
 end

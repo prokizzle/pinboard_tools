@@ -6,8 +6,26 @@ class MetadataFetcherTest < Minitest::Test
   Fetcher = PinboardTools::Metadata::Fetcher
   HTML = { "Content-Type" => "text/html; charset=utf-8" }.freeze
 
-  def fetcher(**)
-    Fetcher.new(**)
+  PUBLIC_IP = "203.0.113.10"
+  PUBLIC = ->(_host) { [PUBLIC_IP] }
+
+  # Records the address each connection is pinned to.
+  module IpaddrSpy
+    def self.pinned = (@pinned ||= [])
+
+    def ipaddr=(addr)
+      IpaddrSpy.pinned << addr
+      super
+    end
+  end
+  Net::HTTP.prepend(IpaddrSpy)
+
+  def fetcher(resolver: PUBLIC, **)
+    Fetcher.new(resolver: resolver, **)
+  end
+
+  def resolver(table)
+    ->(host) { table.fetch(host) { [PUBLIC_IP] } }
   end
 
   def test_ok_html
@@ -115,5 +133,83 @@ class MetadataFetcherTest < Minitest::Test
     assert_equal :unsupported, fetcher.fetch("javascript:alert(1)").status
     assert_equal :unsupported, fetcher.fetch("not a url").status
     assert_not_requested :any, /.*/
+  end
+
+  def test_deeply_nested_page_does_not_raise
+    stub_request(:get, "https://example.com/deep")
+      .to_return(status: 200, body: "<title>Deep</title>#{'<div>' * 1000}", headers: HTML)
+    result = fetcher.fetch("https://example.com/deep")
+
+    assert_equal :ok, result.status
+    assert_equal PinboardTools::Metadata::Page.empty, result.page
+  end
+
+  def test_redirect_to_loopback_is_refused
+    stub_request(:get, "https://example.com/a")
+      .to_return(status: 302, headers: { "Location" => "http://127.0.0.1/admin" })
+    result = fetcher(resolver: resolver("127.0.0.1" => ["127.0.0.1"])).fetch("https://example.com/a")
+
+    assert_equal :refused, result.status
+    assert_equal "refused non-public address 127.0.0.1", result.detail
+    assert_not_requested :get, "http://127.0.0.1/admin"
+  end
+
+  def test_redirect_to_metadata_address_is_refused
+    stub_request(:get, "https://example.com/a")
+      .to_return(status: 302, headers: { "Location" => "http://169.254.169.254/latest/meta-data/" })
+    result = fetcher(resolver: resolver("169.254.169.254" => ["169.254.169.254"])).fetch("https://example.com/a")
+
+    assert_equal :refused, result.status
+    assert_not_requested :get, "http://169.254.169.254/latest/meta-data/"
+  end
+
+  def test_redirect_to_ipv6_loopback_is_refused
+    stub_request(:get, "https://example.com/a").to_return(status: 302, headers: { "Location" => "http://[::1]:8080/" })
+    result = fetcher(resolver: resolver("::1" => ["::1"])).fetch("https://example.com/a")
+
+    assert_equal :refused, result.status
+    assert_equal "refused non-public address ::1", result.detail
+  end
+
+  def test_host_resolving_to_private_address_is_refused
+    stub_request(:get, "https://example.com/a")
+      .to_return(status: 301, headers: { "Location" => "https://intranet.example/" })
+    stub_request(:get, "https://intranet.example/").to_return(status: 200, body: "<title>Secret</title>", headers: HTML)
+    result = fetcher(resolver: resolver("intranet.example" => ["10.1.2.3"])).fetch("https://example.com/a")
+
+    assert_equal :refused, result.status
+    assert_not_requested :get, "https://intranet.example/"
+  end
+
+  def test_host_with_any_private_address_is_refused
+    stub_request(:get, "https://mixed.example/").to_return(status: 200, body: "<title>M</title>", headers: HTML)
+    result = fetcher(resolver: resolver("mixed.example" => [PUBLIC_IP, "192.168.1.1"])).fetch("https://mixed.example/")
+
+    assert_equal :refused, result.status
+    assert_not_requested :get, "https://mixed.example/"
+  end
+
+  def test_first_hop_private_address_is_refused
+    stub_request(:get, "http://router.example/").to_return(status: 200, body: "<title>R</title>", headers: HTML)
+    result = fetcher(resolver: resolver("router.example" => ["fd12:3456::1"])).fetch("http://router.example/")
+
+    assert_equal :refused, result.status
+    assert_not_requested :get, "http://router.example/"
+  end
+
+  def test_connection_is_pinned_to_checked_address
+    IpaddrSpy.pinned.clear
+    stub_request(:get, "https://example.com/a").to_return(status: 200, body: "<title>A</title>", headers: HTML)
+
+    assert_equal :ok, fetcher.fetch("https://example.com/a").status
+    assert_equal [PUBLIC_IP], IpaddrSpy.pinned
+  end
+
+  def test_unresolvable_host_is_error
+    failing = ->(_host) { raise SocketError, "getaddrinfo: nodename nor servname provided" }
+    result = fetcher(resolver: failing).fetch("https://nowhere.example/")
+
+    assert_equal :error, result.status
+    assert_equal "SocketError", result.detail
   end
 end

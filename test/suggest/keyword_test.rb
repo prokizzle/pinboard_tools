@@ -69,4 +69,10 @@ class KeywordSuggesterTest < Minitest::Test
 
     assert_equal ["ruby"], result
   end
+
+  def test_never_suggests_reserved_tags
+    vocab = { "unread" => 5, "toread" => 4, "Unread" => 3, "inbox" => 2 }
+
+    assert_equal ["inbox"], suggest("Clear your unread inbox toread", vocab)
+  end
 end
