@@ -8,6 +8,7 @@ require_relative "pinboard_tools/pinboard/post"
 require_relative "pinboard_tools/pinboard/client"
 require_relative "pinboard_tools/metadata/page"
 require_relative "pinboard_tools/metadata/parser"
+require_relative "pinboard_tools/metadata/fetcher"
 
 module PinboardTools
 end
