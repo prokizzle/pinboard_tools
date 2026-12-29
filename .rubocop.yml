@@ -33,3 +33,7 @@ Metrics/AbcSize:
 
 Minitest/MultipleAssertions:
   Max: 8
+
+# Commands take collaborators as keyword arguments so tests can inject fakes.
+Metrics/ParameterLists:
+  CountKeywordArgs: false

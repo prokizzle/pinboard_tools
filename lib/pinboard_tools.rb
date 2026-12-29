@@ -12,6 +12,7 @@ require_relative "pinboard_tools/metadata/fetcher"
 require_relative "pinboard_tools/suggest/keyword"
 require_relative "pinboard_tools/suggest/claude"
 require_relative "pinboard_tools/suggest/fallback"
+require_relative "pinboard_tools/commands/tag"
 
 module PinboardTools
 end
