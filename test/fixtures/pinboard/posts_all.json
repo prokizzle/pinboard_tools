@@ -1,0 +1,5 @@
+[
+  {"href":"https://example.com/a","description":"Example A","extended":"","meta":"m1","hash":"h1","time":"2026-01-02T03:04:05Z","shared":"no","toread":"yes","tags":"ruby cli"},
+  {"href":"https://example.com/b","description":"Example B","extended":"Notes on B","meta":"m2","hash":"h2","time":"2026-01-03T03:04:05Z","shared":"yes","toread":"no","tags":"python"},
+  {"href":"https://example.com/c","description":"https://example.com/c","extended":"","meta":"m3","hash":"h3","time":"2026-01-04T03:04:05Z","shared":"no","toread":"no","tags":""}
+]

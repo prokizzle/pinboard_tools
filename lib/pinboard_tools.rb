@@ -4,6 +4,8 @@ require_relative "pinboard_tools/version"
 require_relative "pinboard_tools/errors"
 require_relative "pinboard_tools/config"
 require_relative "pinboard_tools/tag_rules"
+require_relative "pinboard_tools/pinboard/post"
+require_relative "pinboard_tools/pinboard/client"
 
 module PinboardTools
 end
