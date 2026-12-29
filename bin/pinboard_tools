@@ -3,5 +3,9 @@
 
 require_relative "../lib/pinboard_tools"
 
-# Placeholder until the Thor CLI lands; the 0.4 commands depended on removed services.
-puts PinboardTools::VERSION
+begin
+  PinboardTools::CLI.start(ARGV)
+rescue Interrupt
+  warn "\nInterrupted."
+  exit 130
+end

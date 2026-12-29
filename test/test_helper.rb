@@ -13,6 +13,13 @@ WebMock.disable_net_connect!
 module TestHelpers
   FIXTURES = File.expand_path("fixtures", __dir__)
 
+  # webmock/minitest resets in Minitest::Test#teardown, which test classes
+  # that define their own teardown override. Reset before every test instead.
+  def before_setup
+    super
+    WebMock.reset!
+  end
+
   def fixture(name)
     File.read(File.join(FIXTURES, name))
   end
