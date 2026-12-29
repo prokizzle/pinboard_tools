@@ -1,21 +1,15 @@
-# encoding: utf-8
+# frozen_string_literal: true
 
-require 'highline/import'
-require 'yaml'
-namespace :pinboard do
-  task :login do
-    say("\nPlease enter your Pinboard credentials")
-    puts ""
-    user    = ask("Pinboard username:   ")
-    pass    = ask("Pinboard password:   ") { |q| q.echo = "*" }
-    embedly = ask("Embedly API key:     ")
-    this = {pinboard_user: user.to_s, pinboard_pass: pass.to_s, embedly_key: embedly.to_s}
-    puts this.to_yaml
-    dir = %x{mkdir -p config} rescue false
+require "rake/testtask"
+require "rubocop/rake_task"
 
-    config_path = File.expand_path("../config/pinboard.yml", __FILE__)
-        File.open(config_path, "w") do |f|
-          f.write(this.to_yaml)
-        end
-  end
+Rake::TestTask.new(:test) do |t|
+  t.libs << "test"
+  t.libs << "lib"
+  t.pattern = "test/**/*_test.rb"
+  t.warning = false
 end
+
+RuboCop::RakeTask.new
+
+task default: %i[test rubocop]
