@@ -9,6 +9,9 @@ require_relative "pinboard_tools/pinboard/client"
 require_relative "pinboard_tools/metadata/page"
 require_relative "pinboard_tools/metadata/parser"
 require_relative "pinboard_tools/metadata/fetcher"
+require_relative "pinboard_tools/suggest/keyword"
+require_relative "pinboard_tools/suggest/claude"
+require_relative "pinboard_tools/suggest/fallback"
 
 module PinboardTools
 end

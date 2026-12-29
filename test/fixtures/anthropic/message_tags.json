@@ -1,0 +1,1 @@
+{"id":"msg_test","type":"message","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"{\"tags\":[\"ruby\",\"Command Line\",\"unread\"]}"}],"stop_reason":"end_turn","stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":8}}
