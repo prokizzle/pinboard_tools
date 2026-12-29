@@ -14,6 +14,7 @@ require_relative "pinboard_tools/suggest/claude"
 require_relative "pinboard_tools/suggest/fallback"
 require_relative "pinboard_tools/commands/tag"
 require_relative "pinboard_tools/safari/reading_list"
+require_relative "pinboard_tools/commands/safari"
 
 module PinboardTools
 end
